@@ -223,9 +223,13 @@ public class TypingGameFrame extends JFrame {
         JButton button = new JButton(text);
         button.setFont(new Font("微软雅黑", Font.BOLD, 14));
         button.setBackground(bgColor);
-        button.setForeground(Color.WHITE);
+        button.setForeground(Color.BLACK);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(Color.DARK_GRAY, 1),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        ));
+        button.setOpaque(true);
         return button;
     }
     
