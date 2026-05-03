@@ -106,11 +106,11 @@ public class GameController {
      * 注册所有事件监听器
      */
     private void registerListeners() {
-        // 输入框按键监听器
+        // 输入框按键监听器 - 使用 keyReleased 确保获取最新输入
         gameFrame.addInputKeyListener(new KeyListener() {
             @Override
             public void keyTyped(KeyEvent e) {
-                handleKeyTyped(e);
+                // 不需要处理，使用 keyReleased
             }
             
             @Override
@@ -120,7 +120,7 @@ public class GameController {
             
             @Override
             public void keyReleased(KeyEvent e) {
-                // 不需要处理
+                handleKeyReleased(e);
             }
         });
         
@@ -155,27 +155,24 @@ public class GameController {
     }
     
     /**
-     * 处理按键输入事件
+     * 处理按键释放事件（确保获取到最新的输入内容）
      * @param e 按键事件
      */
-    private void handleKeyTyped(KeyEvent e) {
+    private void handleKeyReleased(KeyEvent e) {
         if (currentState != GameState.PLAYING) {
             return;
         }
         
-        // 使用 invokeLater 确保获取到最新的输入内容
-        SwingUtilities.invokeLater(() -> {
-            String userInput = gameFrame.getInputText();
-            
-            // 更新高亮显示
-            gameFrame.setTargetTextWithHighlight(currentTargetText, userInput);
-            
-            // 更新统计
-            updateStats();
-            
-            // 检查是否完成输入
-            checkCompletion(userInput);
-        });
+        String userInput = gameFrame.getInputText();
+        
+        // 更新高亮显示
+        gameFrame.setTargetTextWithHighlight(currentTargetText, userInput);
+        
+        // 更新统计
+        updateStats();
+        
+        // 检查是否完成输入
+        checkCompletion(userInput);
     }
     
     /**
@@ -193,6 +190,9 @@ public class GameController {
         
         // 切换状态
         currentState = GameState.PLAYING;
+        
+        // 立即更新时间显示为初始值
+        gameFrame.setTimeDisplay(GameTimer.formatTime(COUNTDOWN_SECONDS));
         
         // 启用输入框
         gameFrame.setInputEnabled(true);
@@ -352,10 +352,10 @@ public class GameController {
         }
         
         String userInput = gameFrame.getInputText();
-        int elapsedSeconds = gameTimer.getElapsedSeconds();
+        long elapsedMillis = gameTimer.getElapsedMillis();
         
-        // 更新统计模型
-        typingStats.updateStats(userInput, currentTargetText, elapsedSeconds);
+        // 使用毫秒精度更新统计模型
+        typingStats.updateStatsWithMillis(userInput, currentTargetText, elapsedMillis);
         
         // 更新界面显示
         gameFrame.setWPMDisplay(typingStats.getWPMInt());
@@ -399,8 +399,8 @@ public class GameController {
                 break;
                 
             case FINISHED:
-                // 结束状态
-                gameFrame.setButtonStates(false, true, true, true);
+                // 结束状态：可以重新开始或点击开始继续
+                gameFrame.setButtonStates(true, true, true, true);
                 gameFrame.setInputEnabled(false);
                 break;
         }

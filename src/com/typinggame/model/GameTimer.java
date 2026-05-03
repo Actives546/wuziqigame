@@ -22,6 +22,12 @@ public class GameTimer {
     // 已用时间（秒）
     private int elapsedSeconds;
     
+    // 开始时间戳（毫秒），用于精确计算已用时间
+    private long startTimeMillis;
+    
+    // 暂停时记录的已用时间（毫秒）
+    private long pausedElapsedMillis;
+    
     // 计时器是否正在运行
     private boolean isRunning;
     
@@ -54,6 +60,8 @@ public class GameTimer {
         this.mode = TimerMode.STOPWATCH;
         this.countdownTotalSeconds = 60; // 默认倒计时60秒
         this.elapsedSeconds = 0;
+        this.startTimeMillis = 0;
+        this.pausedElapsedMillis = 0;
         this.isRunning = false;
         this.listener = null;
     }
@@ -110,6 +118,19 @@ public class GameTimer {
         
         isRunning = true;
         
+        // 记录开始时间戳
+        if (startTimeMillis == 0) {
+            startTimeMillis = System.currentTimeMillis();
+        } else {
+            // 从暂停中恢复：调整开始时间
+            startTimeMillis = System.currentTimeMillis() - pausedElapsedMillis;
+        }
+        
+        // 立即通知一次初始时间（如果是倒计时模式）
+        if (mode == TimerMode.COUNTDOWN && elapsedSeconds == 0) {
+            notifyTimeChanged(countdownTotalSeconds, countdownTotalSeconds);
+        }
+        
         // 创建并启动计时线程
         timerThread = new Thread(() -> {
             while (isRunning) {
@@ -119,13 +140,15 @@ public class GameTimer {
                     
                     // 如果还是运行状态
                     if (isRunning) {
+                        // 更新已用秒数（使用精确时间计算）
+                        long currentMillis = System.currentTimeMillis();
+                        elapsedSeconds = (int) ((currentMillis - startTimeMillis) / 1000);
+                        
                         if (mode == TimerMode.STOPWATCH) {
                             // 秒表模式：时间增加
-                            elapsedSeconds++;
                             notifyTimeChanged(elapsedSeconds, elapsedSeconds);
                         } else {
                             // 倒计时模式：时间减少
-                            elapsedSeconds++;
                             int remaining = countdownTotalSeconds - elapsedSeconds;
                             
                             if (remaining <= 0) {
@@ -156,6 +179,12 @@ public class GameTimer {
      */
     public void pause() {
         isRunning = false;
+        
+        // 记录暂停时已用的时间
+        if (startTimeMillis > 0) {
+            pausedElapsedMillis = System.currentTimeMillis() - startTimeMillis;
+        }
+        
         if (timerThread != null) {
             timerThread.interrupt();
         }
@@ -168,6 +197,8 @@ public class GameTimer {
     public void reset() {
         pause();
         elapsedSeconds = 0;
+        startTimeMillis = 0;
+        pausedElapsedMillis = 0;
         
         // 通知监听器重置
         if (listener != null) {
@@ -176,6 +207,22 @@ public class GameTimer {
             } else {
                 listener.onTimeChanged(countdownTotalSeconds, countdownTotalSeconds);
             }
+        }
+    }
+    
+    /**
+     * 获取当前已用时间（毫秒）
+     * 用于精确计算打字速度
+     * @return 已用毫秒数
+     */
+    public long getElapsedMillis() {
+        if (startTimeMillis == 0) {
+            return 0;
+        }
+        if (isRunning) {
+            return System.currentTimeMillis() - startTimeMillis;
+        } else {
+            return pausedElapsedMillis;
         }
     }
     

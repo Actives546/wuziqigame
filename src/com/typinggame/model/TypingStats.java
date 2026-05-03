@@ -25,6 +25,9 @@ public class TypingStats {
     // 已用时间（秒）
     private int elapsedSeconds;
     
+    // 已用时间（毫秒）- 用于更精确的WPM计算
+    private long elapsedMillis;
+    
     /**
      * 构造函数
      * 初始化所有统计数据为0
@@ -42,20 +45,22 @@ public class TypingStats {
         this.correctWords = 0;
         this.totalChars = 0;
         this.elapsedSeconds = 0;
+        this.elapsedMillis = 0;
     }
     
     /**
-     * 更新统计数据
+     * 更新统计数据（使用毫秒，更精确）
      * @param userInput 用户输入的文本
      * @param targetText 目标文本
-     * @param elapsedSeconds 已用时间（秒）
+     * @param elapsedMillis 已用时间（毫秒）
      */
-    public void updateStats(String userInput, String targetText, int elapsedSeconds) {
+    public void updateStatsWithMillis(String userInput, String targetText, long elapsedMillis) {
         if (userInput == null || targetText == null) {
             return;
         }
         
-        this.elapsedSeconds = elapsedSeconds;
+        this.elapsedMillis = elapsedMillis;
+        this.elapsedSeconds = (int) (elapsedMillis / 1000);
         this.totalChars = userInput.length();
         
         // 重置正确和错误计数
@@ -88,11 +93,29 @@ public class TypingStats {
     }
     
     /**
+     * 更新统计数据
+     * @param userInput 用户输入的文本
+     * @param targetText 目标文本
+     * @param elapsedSeconds 已用时间（秒）
+     */
+    public void updateStats(String userInput, String targetText, int elapsedSeconds) {
+        updateStatsWithMillis(userInput, targetText, (long) elapsedSeconds * 1000);
+    }
+    
+    /**
      * 获取打字速度 (WPM - Words Per Minute)
      * 标准计算方式：(正确字符数 / 5) / 分钟数
+     * 使用毫秒级精度计算
      * @return 打字速度（WPM），如果时间为0则返回0
      */
     public double getWPM() {
+        // 优先使用毫秒计算，更精确
+        if (elapsedMillis > 0) {
+            double minutes = elapsedMillis / 60000.0; // 60 * 1000
+            return (correctChars / 5.0) / minutes;
+        }
+        
+        // 降级使用秒计算
         if (elapsedSeconds <= 0) {
             return 0.0;
         }
